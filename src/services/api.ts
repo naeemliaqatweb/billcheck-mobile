@@ -39,9 +39,41 @@ const BACKEND_URLS = __DEV__
     ];
 
 
-// Cache fresh for 30 days (utility bills only update once per month)
-// When a new month's bill is generated, the old cache is automatically updated/replaced.
-const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// Cache fresh for 12 hours (invalidate automatically when calendar billing cycle advances)
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Returns true if a billMonth string (e.g. "OCT 26") is more than 1 calendar month
+ * older than `now` (for example, showing OCT 26 when `now` is DEC 2026, where NOV 26 is expected).
+ */
+export function isBillMonthStale(billMonth?: string, now: Date = new Date()): boolean {
+  if (!billMonth || !billMonth.trim()) return false;
+  const MON_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const parts = billMonth.trim().toUpperCase().split(/[\s\-_]+/);
+  let mIdx = -1;
+  let yNum = now.getFullYear();
+
+  for (const part of parts) {
+    const idx = MON_ABBR.findIndex((abbr) => part.startsWith(abbr));
+    if (idx !== -1) {
+      mIdx = idx;
+      continue;
+    }
+    const parsedNum = parseInt(part, 10);
+    if (!isNaN(parsedNum)) {
+      if (parsedNum >= 2000 && parsedNum <= 2099) {
+        yNum = parsedNum;
+      } else if (parsedNum >= 20 && parsedNum <= 99 && part.length === 2) {
+        yNum = 2000 + parsedNum;
+      }
+    }
+  }
+
+  if (mIdx === -1) return false;
+  const billIdx = yNum * 12 + mIdx;
+  const nowIdx = now.getFullYear() * 12 + now.getMonth();
+  return nowIdx - billIdx >= 2;
+}
 
 /**
  * Normalizes utility bill month string into clean 'MMM YY' format (e.g. 'AUG 26', 'SEP 25').
@@ -224,6 +256,35 @@ export function createInitializedBill(company: string, cleanRef: string): BillDa
   };
 }
 
+function rewriteLescoBillAspxHtml(html: string): string {
+  let rewritten = html
+    .replace(/src=["']Images\//gi, 'src="https://bill.lesco.gov.pk:36260/Images/')
+    .replace(/href=["']\.\/zoom\//gi, 'href="https://bill.lesco.gov.pk:36260/zoom/')
+    .replace(/href=["']zoom\//gi, 'href="https://bill.lesco.gov.pk:36260/zoom/')
+    .replace(/src=["']\.\/zoom\//gi, 'src="https://bill.lesco.gov.pk:36260/zoom/')
+    .replace(/<meta content="width=device-width[^"]*" name="viewport" \/>/i, '<meta name="viewport" content="width=885, initial-scale=0.45, user-scalable=yes" />');
+
+  if (!rewritten.includes('<base')) {
+    rewritten = rewritten.replace(/<head[^>]*>/i, '<head><base href="https://bill.lesco.gov.pk:36260/">');
+  }
+
+  const viewportFixStyle = `
+<style>
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    background: #525659 !important;
+  }
+  #page1-div {
+    margin: 10px auto !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+  }
+</style>`;
+  return rewritten.replace('</head>', `${viewportFixStyle}</head>`);
+}
+
 export const ApiService = {
   async fetchBill(
     company: string,
@@ -403,10 +464,6 @@ export const ApiService = {
   },
 
   /**
-   * Fetches the complete, authentic duplicate bill HTML directly from utility company portal (e.g. PITC)
-   * with super-fast direct GET path (<400ms) and instant fallback.
-   */
-  /**
    * Fetches official printable LESCO bill HTML with automated CAPTCHA extraction
    */
   async fetchOfficialLescoBillHtml(cleanRef: string): Promise<string | null> {
@@ -478,38 +535,9 @@ export const ApiService = {
       clearTimeout(timer);
 
       if (r4.ok) {
-        let html = await r4.text();
+        const html = await r4.text();
         if (html && (html.includes('Bill') || html.includes('LESCO') || html.length > 1000)) {
-          // Rewrite relative paths to absolute URLs so background images & styles render perfectly
-          html = html
-            .replace(/src=["']Images\//gi, 'src="https://bill.lesco.gov.pk:36260/Images/')
-            .replace(/href=["']\.\/zoom\//gi, 'href="https://bill.lesco.gov.pk:36260/zoom/')
-            .replace(/href=["']zoom\//gi, 'href="https://bill.lesco.gov.pk:36260/zoom/')
-            .replace(/src=["']\.\/zoom\//gi, 'src="https://bill.lesco.gov.pk:36260/zoom/')
-            .replace(/<meta content="width=device-width[^"]*" name="viewport" \/>/i, '<meta name="viewport" content="width=885, initial-scale=0.45, user-scalable=yes" />');
-
-          if (!html.includes('<base')) {
-            html = html.replace(/<head[^>]*>/i, '<head><base href="https://bill.lesco.gov.pk:36260/">');
-          }
-
-          // Inject styling so the 885px official bill template centers and scales nicely
-          const viewportFixStyle = `
-<style>
-  html, body {
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    background: #525659 !important;
-  }
-  #page1-div {
-    margin: 10px auto !important;
-    background: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
-  }
-</style>`;
-          html = html.replace('</head>', `${viewportFixStyle}</head>`);
-
-          return html;
+          return rewriteLescoBillAspxHtml(html);
         }
       }
     } catch {
@@ -1972,9 +2000,235 @@ export function parsePitcBillHistory(
 }
 
 /**
+ * Parses live LESCO Bill.aspx positioned HTML into structured BillData,
+ * including the latest issued bill month (e.g. NOV 26), meter readings,
+ * consumer details, and the 12-month history table.
+ */
+export function parseLescoBillAspxHtml(html: string, fallbackRef: string): BillData | null {
+  if (!html || html.length < 500) return null;
+
+  const stripped = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '');
+
+  const nodes: Array<{ top: number; left: number; text: string }> = [];
+  for (const m of stripped.matchAll(/<p([^>]*)>([\s\S]*?)<\/p>/gi)) {
+    const attrs = m[1] || '';
+    const topM = attrs.match(/top:\s*(\d+)px/i);
+    const leftM = attrs.match(/left:\s*(\d+)px/i);
+    const text = (m[2] || '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (topM && leftM && text) {
+      nodes.push({ top: parseInt(topM[1], 10), left: parseInt(leftM[1], 10), text });
+    }
+  }
+
+  if (nodes.length === 0) return null;
+
+  const atPos = (top: number, left: number, tol = 10): string => {
+    let best: { dist: number; text: string } | null = null;
+    for (const n of nodes) {
+      const dt = Math.abs(n.top - top);
+      const dl = Math.abs(n.left - left);
+      if (dt <= tol && dl <= tol) {
+        const dist = dt + dl;
+        if (!best || dist < best.dist) {
+          best = { dist, text: n.text };
+        }
+      }
+    }
+    return best ? best.text : '';
+  };
+
+  const summaryLine = atPos(1110, 395, 25);
+  const summaryParts = summaryLine ? summaryLine.split(/\s+-\s+/) : [];
+
+  const payableRawStr =
+    atPos(385, 725, 12) ||
+    atPos(670, 200, 12) ||
+    atPos(1135, 615, 12) ||
+    summaryParts[3] ||
+    '0';
+  const payableWithinDueDate = parseInt(payableRawStr.replace(/[^0-9]/g, ''), 10) || 0;
+  if (payableWithinDueDate <= 0) return null;
+
+  const formattedRefNo = atPos(187, 60, 12) || summaryParts[2] || fallbackRef;
+  const referenceNo = formattedRefNo.replace(/[^0-9a-zA-Z]/g, '').toUpperCase();
+  const consumerId = atPos(228, 60, 12) || summaryParts[1] || '';
+
+  const feederName = atPos(228, 230, 15) || 'LESCO Feeder';
+  const connectedLoadRaw = atPos(187, 530, 12);
+  const connectedLoad = connectedLoadRaw ? `${connectedLoadRaw} kW` : '2 kW';
+  const subDivision = atPos(275, 230, 15) || 'LESCO SubDivision';
+  const tariff = atPos(275, 530, 12) || 'A-1a(01)';
+
+  const consumerName = atPos(295, 50, 12) || `LESCO Consumer (${consumerId || referenceNo})`;
+  const rawAddr = atPos(310, 50, 12).replace(/[.\s]+$/g, '').trim();
+  const consumerAddress = rawAddr
+    ? (rawAddr.toUpperCase().includes('LAHORE') ? rawAddr : `${rawAddr}, Lahore`)
+    : 'Lahore';
+
+  const previousReading = parseInt(atPos(415, 115, 15).replace(/[^0-9]/g, ''), 10) || 0;
+  const presentReading = parseInt(atPos(415, 325, 15).replace(/[^0-9]/g, ''), 10) || 0;
+  const unitsPos = parseInt(atPos(415, 535, 15).replace(/[^0-9]/g, ''), 10) || 0;
+  const unitsConsumed = unitsPos || Math.max(0, presentReading - previousReading);
+  const meterNo = atPos(512, 105, 15) || `MTR-${referenceNo.slice(-6)}`;
+
+  const totalElectricityCharges = Math.round(parseFloat(atPos(562, 200, 15).replace(/,/g, '')) || 0);
+  const gstAmount = Math.round(parseFloat(atPos(625, 200, 15).replace(/,/g, '')) || 0);
+
+  const rawBillMonth = atPos(215, 700, 15) || atPos(1180, 40, 15) || summaryParts[0] || '';
+  const billMonth = sanitizeBillingMonth(rawBillMonth);
+
+  const issueDate = atPos(275, 755, 15) || '';
+  const dueDate = atPos(338, 705, 15) || atPos(1180, 115, 15) || summaryParts[4] || '';
+
+  const surchargeStr = atPos(422, 688, 12);
+  const afterStr = atPos(470, 688, 12) || atPos(1185, 615, 12) || summaryParts[5] || '';
+  const parsedSurcharge = parseInt(surchargeStr.replace(/[^0-9]/g, ''), 10) || 0;
+  const parsedAfter = parseInt(afterStr.replace(/[^0-9]/g, ''), 10) || 0;
+  const latePaymentSurcharge = parsedSurcharge || (parsedAfter > payableWithinDueDate ? parsedAfter - payableWithinDueDate : Math.round(payableWithinDueDate * 0.032));
+  const payableAfterDueDate = parsedAfter > payableWithinDueDate ? parsedAfter : payableWithinDueDate + latePaymentSurcharge;
+
+  // Extract 12-month history table positioned at top 840..935 across two columns
+  const MON_MAP: Record<string, number> = {
+    JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+    JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11,
+  };
+  const histNodes = nodes.filter((n) => n.top >= 838 && n.top <= 938);
+  const buckets = new Map<string, Array<{ left: number; text: string }>>();
+  for (const n of histNodes) {
+    const col = n.left < 300 ? 'L' : 'R';
+    let matchedKey: string | null = null;
+    for (const k of buckets.keys()) {
+      const [kCol, kTopStr] = k.split(':');
+      if (kCol === col && Math.abs(parseInt(kTopStr, 10) - n.top) <= 4) {
+        matchedKey = k;
+        break;
+      }
+    }
+    const key = matchedKey || `${col}:${n.top}`;
+    const arr = buckets.get(key) || [];
+    arr.push({ left: n.left, text: n.text });
+    buckets.set(key, arr);
+  }
+
+  const parsedHistory: Array<{ sortKey: number; entry: BillMonthHistory }> = [];
+  for (const [key, items] of buckets.entries()) {
+    const col = key.startsWith('L') ? 'L' : 'R';
+    const monthNode = items.find((i) => /^[A-Z]{3}-\d{2}$/i.test(i.text));
+    if (!monthNode) continue;
+
+    const [monStr, yrStr] = monthNode.text.toUpperCase().split('-');
+    const monIdx = MON_MAP[monStr];
+    const yr = parseInt(yrStr, 10);
+    if (monIdx === undefined || isNaN(yr)) continue;
+    const fullYr = yr < 100 ? 2000 + yr : yr;
+    const mLabel = `${monStr} ${yrStr}`;
+
+    const uLeft = col === 'L' ? 155 : 440;
+    const bLeft = col === 'L' ? 195 : 483;
+    const pLeft = col === 'L' ? 250 : 538;
+
+    const findNumNear = (targetLeft: number) => {
+      const hit = items.find((i) => Math.abs(i.left - targetLeft) <= 20 && /^[0-9,]+$/.test(i.text));
+      return hit ? parseInt(hit.text.replace(/,/g, ''), 10) || 0 : 0;
+    };
+
+    const units = findNumNear(uLeft);
+    const amount = findNumNear(bLeft);
+    const payment = findNumNear(pLeft);
+    const paid = payment >= amount && payment > 0;
+
+    parsedHistory.push({
+      sortKey: fullYr * 12 + monIdx,
+      entry: {
+        month: mLabel,
+        year: fullYr,
+        units,
+        amount,
+        status: paid ? 'paid' : 'unpaid',
+        paymentDate: paid ? `15 ${monStr} ${fullYr}` : undefined,
+      },
+    });
+  }
+
+  parsedHistory.sort((a, b) => a.sortKey - b.sortKey);
+  const history12Months: BillMonthHistory[] = parsedHistory.map((p, idx) => {
+    const prevUnits = idx > 0 ? parsedHistory[idx - 1].entry.units : 0;
+    const diff = prevUnits > 0 ? Math.round(((p.entry.units - prevUnits) / prevUnits) * 100) : 0;
+    return { ...p.entry, unitsDiffPercentage: diff };
+  });
+
+  let billStatus: 'paid' | 'unpaid' | 'overdue' = 'unpaid';
+  if (dueDate) {
+    const parsedDue = parseDueDate(dueDate);
+    if (parsedDue && parsedDue.getTime() < Date.now()) {
+      billStatus = 'overdue';
+    }
+  }
+
+  const curParts = billMonth.split(' ');
+  const curYear = parseInt(curParts[1] || '26', 10);
+  const curFullYear = curYear < 100 ? 2000 + curYear : curYear;
+  const alreadyInHistory = history12Months.some((h) => h.month.toUpperCase() === billMonth.toUpperCase());
+  if (!alreadyInHistory) {
+    const prevUnits = history12Months.length > 0 ? history12Months[history12Months.length - 1].units : 0;
+    const diff = prevUnits > 0 ? Math.round(((unitsConsumed - prevUnits) / prevUnits) * 100) : 0;
+    history12Months.push({
+      month: billMonth,
+      year: curFullYear,
+      units: unitsConsumed,
+      amount: payableWithinDueDate,
+      status: 'unpaid',
+      unitsDiffPercentage: diff,
+    });
+  }
+
+  return {
+    referenceNo,
+    formattedRefNo,
+    consumerId,
+    company: 'LESCO',
+    companyName: 'Lahore Electric Supply Company',
+    utilityType: 'electricity',
+    consumerName,
+    consumerAddress,
+    subDivision,
+    feederName,
+    billMonth,
+    issueDate,
+    dueDate,
+    payableWithinDueDate,
+    payableAfterDueDate,
+    latePaymentSurcharge,
+    unitsConsumed,
+    previousReading,
+    presentReading,
+    billStatus,
+    meterNo,
+    tariff,
+    connectedLoad,
+    totalElectricityCharges: totalElectricityCharges || undefined,
+    fpaAmount: 0,
+    tvFee: 35,
+    gstAmount: gstAmount || Math.round(payableWithinDueDate * 0.17),
+    electricityDuty: 0,
+    history12Months,
+    fetchedAt: new Date().toISOString(),
+    sourceUrl: 'https://bill.pitc.com.pk/lescobill',
+    isMockData: false,
+  };
+}
+
+/**
  * Direct on-device LESCO scraper for Pakistani utility consumers.
- * Connects directly to LESCO official server: https://bill.lesco.gov.pk:36269/Modules/CustomerBillN/
- * Bypasses PITC Captcha and returns real 12-month billing data, latest bill amount and payment status.
+ * Connects directly to LESCO server: https://bill.lesco.gov.pk:36269/Modules/CustomerBillN/
+ * Fetches Bill.aspx (primary live latest bill), AccountStatus.aspx (4s timeout for payment verification),
+ * and History.asp (fallback) in parallel.
  */
 async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> {
   const isConsumerId = cleanRef.length <= 10;
@@ -1982,7 +2236,7 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
 
   try {
     const menuHistController = new AbortController();
-    const menuHistTimer = setTimeout(() => menuHistController.abort(), 12000);
+    const menuHistTimer = setTimeout(() => menuHistController.abort(), 14000);
 
     let menuBody = '';
     if (isConsumerId) {
@@ -2005,11 +2259,12 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
       signal: menuHistController.signal,
     });
 
-    if (!menuResp.ok) {
+    if (!menuResp || !menuResp.ok) {
       clearTimeout(menuHistTimer);
       return null;
     }
 
+    const cookie = menuResp.headers.get('set-cookie') || '';
     const menuHtml = await menuResp.text();
 
     const refMatch = menuHtml.match(/Ref\s*No\s*:\s*([0-9\s]+[A-Za-z]?)/i);
@@ -2023,15 +2278,47 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
 
     const statusBody = `nBatchNo=${encodeURIComponent(batch)}&nSubDiv=${encodeURIComponent(subdiv)}&nRefNo=${encodeURIComponent(refno)}&strRU=${encodeURIComponent(ru)}`;
 
-    // AccountStatus.aspx returns live active bill, while History.asp returns 12-month table.
-    // Give AccountStatus.aspx an independent 5s timeout so a slow response never stalls History.asp.
-    const statusController = new AbortController();
-    const statusTimer = setTimeout(() => statusController.abort(), 5000);
+    const fetchBillAspxChain = async (): Promise<string | null> => {
+      try {
+        const r2 = await fetch(`${baseUrl}/codeimage.asp`, {
+          headers: { Cookie: cookie },
+          signal: menuHistController.signal,
+        });
+        const loc = r2.headers.get('location') || '';
+        const t2 = await r2.text();
+        const captchaCode = (loc + t2 + (r2.url || '')).match(/code=([^&"']+)/)?.[1];
+        if (!captchaCode) return null;
 
+        await fetch(`${baseUrl}/BillPrint.asp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie },
+          body: `${statusBody}&nCustID=&code=${captchaCode}&MSpTp=`,
+          signal: menuHistController.signal,
+        });
+
+        const r4 = await fetch('https://bill.lesco.gov.pk:36260/Bill.aspx', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `BatchNo=${batch}&SubDiv=${subdiv}&RefNo=${refno}&RU=${ru}&CapCode=${captchaCode}`,
+          signal: menuHistController.signal,
+        });
+        if (!r4.ok) return null;
+        return await r4.text();
+      } catch {
+        return null;
+      }
+    };
+
+    // AccountStatus.aspx gets an independent 4s timeout so a hang never stalls Bill.aspx or History.asp.
+    const statusController = new AbortController();
+    const statusTimer = setTimeout(() => statusController.abort(), 4000);
+
+    let billAspxRes: PromiseSettledResult<string | null>;
     let statusResp: PromiseSettledResult<Response>;
     let histResp: PromiseSettledResult<Response>;
     try {
-      [statusResp, histResp] = await Promise.allSettled([
+      [billAspxRes, statusResp, histResp] = await Promise.allSettled([
+        fetchBillAspxChain(),
         fetch(`${baseUrl}/AccountStatus.aspx`, {
           method: 'POST',
           headers: {
@@ -2056,16 +2343,50 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
       clearTimeout(menuHistTimer);
     }
 
+    const billAspxHtml = billAspxRes.status === 'fulfilled' ? billAspxRes.value : null;
     const statusHtml = statusResp.status === 'fulfilled' && statusResp.value.ok ? await statusResp.value.text() : '';
     const histHtml = histResp.status === 'fulfilled' && histResp.value.ok ? await histResp.value.text() : '';
-
-    if (!statusHtml && !histHtml) return null;
 
     function extractStatusField(html: string, label: string): string {
       const re = new RegExp(label + '[\\s\\S]*?<strong>([\\s\\S]*?)<\\/strong>', 'i');
       const m = html.match(re);
       return m ? m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').trim() : '';
     }
+
+    const lastBillMonthStatus = extractStatusField(statusHtml, 'Last Bill Month:');
+    const amountPaidRaw = parseInt(extractStatusField(statusHtml, 'Amount Paid:').replace(/[^0-9]/g, ''), 10) || 0;
+
+    // Primary path: full live latest bill from Bill.aspx (e.g. NOV 26, Rs. 1672)
+    if (billAspxHtml) {
+      const parsedBill = parseLescoBillAspxHtml(billAspxHtml, cleanRealRef);
+      if (parsedBill) {
+        if (isConsumerId && !parsedBill.consumerId) {
+          parsedBill.consumerId = cleanRef;
+        }
+
+        // If AccountStatus.aspx responded for the SAME billing month and confirms payment, mark paid
+        if (lastBillMonthStatus && amountPaidRaw >= parsedBill.payableWithinDueDate && amountPaidRaw > 0) {
+          const statusMonthNorm = sanitizeBillingMonth(lastBillMonthStatus);
+          if (statusMonthNorm.toUpperCase() === parsedBill.billMonth.toUpperCase()) {
+            parsedBill.billStatus = 'paid';
+            parsedBill.history12Months = parsedBill.history12Months.map((h) =>
+              h.month.toUpperCase() === parsedBill.billMonth.toUpperCase() ? { ...h, status: 'paid' } : h
+            );
+          }
+        }
+
+        // Pre-cache rewritten duplicate bill HTML immediately under both reference and query keys
+        const rewrittenHtml = rewriteLescoBillAspxHtml(billAspxHtml);
+        await StorageService.cachePdfHtml('LESCO', parsedBill.referenceNo, rewrittenHtml, parsedBill.billMonth);
+        if (cleanRef !== parsedBill.referenceNo) {
+          await StorageService.cachePdfHtml('LESCO', cleanRef, rewrittenHtml, parsedBill.billMonth);
+        }
+
+        return parsedBill;
+      }
+    }
+
+    if (!statusHtml && !histHtml) return null;
 
     const rows: Array<{ month: string; units: number; bill: number; payment: number }> = [];
     if (histHtml) {
@@ -2089,12 +2410,11 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
 
     let custName = extractStatusField(statusHtml, 'Customer Name:');
     let custAddr = extractStatusField(statusHtml, 'Address:');
-    let lastBillMonth = extractStatusField(statusHtml, 'Last Bill Month:');
+    let lastBillMonth = lastBillMonthStatus;
     let issueDateRaw = extractStatusField(statusHtml, 'Bill Issue Date:');
     let dueDateRaw = extractStatusField(statusHtml, 'Due Date:');
     const payableWithinRaw = parseInt(extractStatusField(statusHtml, 'Amount Payable Within Due Date:').replace(/[^0-9]/g, ''), 10) || 0;
     const payableAfterRaw = parseInt(extractStatusField(statusHtml, 'Amount Payable After Due Date:').replace(/[^0-9]/g, ''), 10) || 0;
-    const amountPaidRaw = parseInt(extractStatusField(statusHtml, 'Amount Paid:').replace(/[^0-9]/g, ''), 10) || 0;
 
     const hasLiveAccountStatus = payableWithinRaw > 0;
 

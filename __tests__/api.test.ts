@@ -5,6 +5,8 @@ import {
   parseDueDate,
   ApiService,
   parseSngplHtml,
+  parseLescoBillAspxHtml,
+  isBillMonthStale,
 } from '../src/services/api';
 import { StorageService } from '../src/services/storage';
 
@@ -148,7 +150,7 @@ describe('ApiService & Helper Functions Test Suite', () => {
         company: 'LESCO',
         consumerName: 'Muhammad Ali',
         payableWithinDueDate: 4500,
-        billMonth: 'AUG 26',
+        billMonth: sanitizeBillingMonth(),
         fetchedAt: new Date().toISOString(),
         isMockData: false,
       };
@@ -308,6 +310,69 @@ describe('ApiService & Helper Functions Test Suite', () => {
       expect(res.bill.consumerName).toBe('SHAHEENA BEGUM');
       expect(res.bill.payableWithinDueDate).toBe(990);
       expect(res.html).toBe(mockHtml);
+    });
+  });
+
+  describe('isBillMonthStale & parseLescoBillAspxHtml', () => {
+    it('detects stale bill months more than 1 calendar month behind current date', () => {
+      const dec17 = new Date('2026-12-17T12:00:00Z');
+      expect(isBillMonthStale('OCT 26', dec17)).toBe(true);
+      expect(isBillMonthStale('SEP 26', dec17)).toBe(true);
+      expect(isBillMonthStale('NOV 26', dec17)).toBe(false);
+      expect(isBillMonthStale('DEC 26', dec17)).toBe(false);
+    });
+
+    it('parses live LESCO Bill.aspx HTML with latest NOV 26 bill and 13 history slots', () => {
+      const sampleLescoAspx = `<html><body>
+        <p style="top: 187px; left: 60px;">15 11537 1598719U</p>
+        <p style="top: 187px; left: 530px;">2</p>
+        <p style="top: 228px; left: 60px;">10036225</p>
+        <p style="top: 228px; left: 230px;">(011332) WAK GAS</p>
+        <p style="top: 275px; left: 230px;">CHANDRY ROAD</p>
+        <p style="top: 275px; left: 530px;">A-1a(01)</p>
+        <p style="top: 295px; left: 50px;">ZOHRA NIGGAR W/O MIAN MOHSIN RAZA</p>
+        <p style="top: 310px; left: 50px;">BLOCK-BB PAK ARAB. .</p>
+        <p style="top: 415px; left: 115px;">9826</p>
+        <p style="top: 415px; left: 325px;">9885</p>
+        <p style="top: 415px; left: 535px;">59</p>
+        <p style="top: 512px; left: 105px;">S-1967491</p>
+        <p style="top: 562px; left: 200px;"><b>1402.35</b></p>
+        <p style="top: 625px; left: 200px;"><b>269.65</b></p>
+        <p style="top: 215px; left: 700px;"><b>NOV 2026</b></p>
+        <p style="top: 275px; left: 755px;"><b>30 NOV 26</b></p>
+        <p style="top: 338px; left: 705px;"><b>11 DEC 26</b></p>
+        <p style="top: 385px; left: 725px;"><b>1672</b></p>
+        <p style="top: 422px; left: 688px;"><b>54</b></p>
+        <p style="top: 470px; left: 688px;"><b>1726</b></p>
+        <p style="top: 846px; left: 50px;">NOV-25</p><p style="top: 846px; left: 155px;">44</p><p style="top: 846px; left: 195px;">1,280</p><p style="top: 846px; left: 250px;">1,280</p>
+        <p style="top: 862px; left: 50px;">DEC-25</p><p style="top: 862px; left: 155px;">27</p><p style="top: 862px; left: 195px;">807</p><p style="top: 862px; left: 250px;">807</p>
+        <p style="top: 878px; left: 50px;">JAN-26</p><p style="top: 878px; left: 155px;">27</p><p style="top: 878px; left: 195px;">791</p><p style="top: 878px; left: 250px;">791</p>
+        <p style="top: 893px; left: 50px;">FEB-26</p><p style="top: 893px; left: 155px;">25</p><p style="top: 893px; left: 195px;">1,134</p><p style="top: 893px; left: 250px;">1,134</p>
+        <p style="top: 909px; left: 50px;">MAR-26</p><p style="top: 909px; left: 155px;">51</p><p style="top: 909px; left: 195px;">1,215</p><p style="top: 909px; left: 250px;">1,215</p>
+        <p style="top: 925px; left: 50px;">APR-26</p><p style="top: 925px; left: 155px;">78</p><p style="top: 925px; left: 195px;">1,572</p><p style="top: 925px; left: 250px;">1,572</p>
+        <p style="top: 846px; left: 335px;">MAY-26</p><p style="top: 846px; left: 440px;">124</p><p style="top: 846px; left: 483px;">2,459</p><p style="top: 846px; left: 538px;">2,459</p>
+        <p style="top: 862px; left: 335px;">JUN-26</p><p style="top: 862px; left: 440px;">114</p><p style="top: 862px; left: 483px;">2,128</p><p style="top: 862px; left: 538px;">2,128</p>
+        <p style="top: 878px; left: 335px;">JUL-26</p><p style="top: 878px; left: 440px;">121</p><p style="top: 878px; left: 483px;">2,122</p><p style="top: 878px; left: 538px;">2,122</p>
+        <p style="top: 893px; left: 335px;">AUG-26</p><p style="top: 893px; left: 440px;">135</p><p style="top: 893px; left: 483px;">2,366</p><p style="top: 893px; left: 538px;">2,366</p>
+        <p style="top: 909px; left: 335px;">SEP-26</p><p style="top: 909px; left: 440px;">137</p><p style="top: 909px; left: 483px;">2,946</p><p style="top: 909px; left: 538px;">2,946</p>
+        <p style="top: 925px; left: 335px;">OCT-26</p><p style="top: 925px; left: 440px;">95</p><p style="top: 925px; left: 483px;">1,957</p><p style="top: 925px; left: 538px;">1,957</p>
+      </body></html>` + ' '.repeat(200);
+
+      const parsed = parseLescoBillAspxHtml(sampleLescoAspx, '10036225');
+      expect(parsed).not.toBeNull();
+      expect(parsed?.billMonth).toBe('NOV 26');
+      expect(parsed?.payableWithinDueDate).toBe(1672);
+      expect(parsed?.payableAfterDueDate).toBe(1726);
+      expect(parsed?.latePaymentSurcharge).toBe(54);
+      expect(parsed?.unitsConsumed).toBe(59);
+      expect(parsed?.previousReading).toBe(9826);
+      expect(parsed?.presentReading).toBe(9885);
+      expect(parsed?.consumerName).toBe('ZOHRA NIGGAR W/O MIAN MOHSIN RAZA');
+      expect(parsed?.dueDate).toBe('11 DEC 26');
+      expect(parsed?.meterNo).toBe('S-1967491');
+      expect(parsed?.history12Months).toHaveLength(13);
+      expect(parsed?.history12Months[12].month).toBe('NOV 26');
+      expect(parsed?.history12Months[12].amount).toBe(1672);
     });
   });
 });

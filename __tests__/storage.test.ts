@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StorageService } from '../src/services/storage';
+import { sanitizeBillingMonth } from '../src/services/api';
 import { SavedMeter, BillData } from '../src/types/bill';
 
 describe('StorageService Test Suite', () => {
@@ -185,7 +186,7 @@ describe('StorageService Test Suite', () => {
         companyName: 'LESCO Electric Supply',
         utilityType: 'electricity',
         consumerName: 'Ali Khan',
-        billMonth: 'AUG 26',
+        billMonth: sanitizeBillingMonth(),
         payableWithinDueDate: 5400,
         payableAfterDueDate: 5800,
         latePaymentSurcharge: 400,
@@ -209,7 +210,7 @@ describe('StorageService Test Suite', () => {
         companyName: 'FESCO',
         utilityType: 'electricity',
         consumerName: 'Usman',
-        billMonth: 'AUG 26',
+        billMonth: sanitizeBillingMonth(),
         payableWithinDueDate: 3200,
         payableAfterDueDate: 3500,
         latePaymentSurcharge: 300,

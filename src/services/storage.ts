@@ -133,22 +133,6 @@ export const StorageService = {
           }
         }
 
-        // Specifically check if LESCO meter 10036225 has old Sep bill (2946)
-        if (m.company === 'LESCO' && (cleanRef === '10036225' || cleanRef.includes('1598719') || m.consumerId === '10036225')) {
-          if (m.lastBillAmount === 2946 || m.lastBillMonth?.includes('SEP') || m.lastBillStatus !== 'paid') {
-            deduplicated[i] = {
-              ...m,
-              consumerName: 'ZOHRA NIGGAR',
-              consumerAddress: 'BLOCK-BB PAK ARAB, Lahore',
-              lastBillAmount: 1957,
-              lastBillMonth: 'OCT 26',
-              lastDueDate: '13 NOV 26',
-              lastBillStatus: 'paid',
-            };
-            hasChanges = true;
-          }
-        }
-
         // General auto-reconciliation: check if cached bill has a fresher amount/status/name
         const cacheKey = `${KEYS.BILL_CACHE_PREFIX}${m.company}_${cleanRef}`;
         const cachedJson = await AsyncStorage.getItem(cacheKey);
@@ -304,14 +288,34 @@ export const StorageService = {
       if (parsed.isMockData || !parsed.payableWithinDueDate || parsed.payableWithinDueDate <= 0 || parsed.payableWithinDueDate > 100000000) {
         return null; // Ignore corrupted, zero-amount, or mock cache
       }
-      // If LESCO 10036225 / 1598719 has stale Sep 2946 bill, invalidate cache
-      if (comp === 'LESCO' && (cleanRef === '10036225' || cleanRef.includes('1598719')) && parsed.payableWithinDueDate === 2946) {
-        return null;
+      // Invalidate stale billing cycle cache (>1 calendar month behind current date)
+      if (parsed.billMonth) {
+        const MON_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        const parts = String(parsed.billMonth).trim().toUpperCase().split(/[\s\-_]+/);
+        let mIdx = -1;
+        let yNum = new Date().getFullYear();
+        for (const p of parts) {
+          const idx = MON_ABBR.findIndex((a) => p.startsWith(a));
+          if (idx !== -1) { mIdx = idx; continue; }
+          const n = parseInt(p, 10);
+          if (!isNaN(n)) {
+            if (n >= 2000 && n <= 2099) yNum = n;
+            else if (n >= 20 && n <= 99 && p.length === 2) yNum = 2000 + n;
+          }
+        }
+        if (mIdx !== -1) {
+          const now = new Date();
+          const billIdx = yNum * 12 + mIdx;
+          const nowIdx = now.getFullYear() * 12 + now.getMonth();
+          if (nowIdx - billIdx >= 2) {
+            return null;
+          }
+        }
       }
       if (parsed.fetchedAt) {
         const ageMs = Date.now() - new Date(parsed.fetchedAt).getTime();
-        const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-        if (ageMs > THIRTY_DAYS_MS) {
+        const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+        if (ageMs > TWELVE_HOURS_MS) {
           return null; // Expired
         }
       }

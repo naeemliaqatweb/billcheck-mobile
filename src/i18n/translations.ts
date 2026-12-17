@@ -29,7 +29,7 @@ export const TRANSLATIONS = {
     // Bill Details (Stitch 100% Match)
     billDetails: 'Bill Details',
     discoVerified: 'Public Bill Summary',
-    authentic100: '100% AUTHENTIC',
+    authentic100: 'PUBLIC PORTAL',
     billFetchedAt: 'Bill fetched',
     totalPayableAmount: 'TOTAL PAYABLE AMOUNT',
     withinDueDate: 'Within Due Date',
@@ -122,7 +122,7 @@ export const TRANSLATIONS = {
     clearCacheSuccessMsg: 'All cached bills and saved meters have been cleared from local storage.',
     confirmResetBtn: 'Yes, Reset App',
     cancelBtn: 'Cancel',
-    appFooterVersion: 'Version 1.0.9 • BillCheck PK',
+    appFooterVersion: 'Version 1.0.10 • BillCheck PK',
     appFooterLicense: 'Arcloom Tech • All Rights Reserved',
 
     trackedDiscos: 'Tracked DISCOs',
@@ -200,7 +200,7 @@ export const TRANSLATIONS = {
     whereToFindRefSub: 'Found at the top-left or upper-middle box of your physical utility bill.',
     getBillCta: 'Get Bill',
     scanBillBarcodeQr: 'Scan Bill Barcode / QR',
-    encryptedNotice: '256-Bit Encrypted directly with PEPCO & PITAC Gateways',
+    encryptedNotice: 'Secure HTTPS connection to public utility portals',
     requiredBadge: '* Required',
     optionalBadge: 'Optional',
     backBtn: 'Back',
@@ -283,7 +283,7 @@ export const TRANSLATIONS = {
     // Bill Details (Stitch 100% Match)
     billDetails: 'بل کی تفصیلات',
     discoVerified: 'پبلک بل خلاصہ',
-    authentic100: '100% مستند',
+    authentic100: 'پبلک پورٹل',
     billFetchedAt: 'بل حاصل کیا گیا',
     totalPayableAmount: 'کل واجب الادا رقم',
     withinDueDate: 'آخری تاریخ تک',
@@ -376,7 +376,7 @@ export const TRANSLATIONS = {
     clearCacheSuccessMsg: 'تمام کیش شدہ بل اور محفوظ میٹرز موبائل کی میموری سے صاف کر دیے گئے ہیں۔',
     confirmResetBtn: 'ہاں، ری سیٹ کریں',
     cancelBtn: 'منسوخ کریں',
-    appFooterVersion: 'ورژن 1.0.9 • بل چیک پی کے',
+    appFooterVersion: 'ورژن 1.0.10 • بل چیک پی کے',
     appFooterLicense: 'ارکلوم ٹیک • تمام جملہ حقوق محفوظ ہیں',
 
     trackedDiscos: 'بجلی کی کمپنیاں',
@@ -428,7 +428,7 @@ export const TRANSLATIONS = {
     whereToFindRefSub: 'اپنے پرنٹ شدہ بجلی یا گیس کے بل کے اوپری حصے میں دیکھیں۔',
     getBillCta: 'بل حاصل کریں',
     scanBillBarcodeQr: 'بل بارکوڈ یا کیو آر اسکین کریں',
-    encryptedNotice: 'محفوظ 256-Bit انکرپٹڈ کنکشن',
+    encryptedNotice: 'پبلک یوٹیلیٹی پورٹلز سے محفوظ کنکشن',
     requiredBadge: '* لازمی',
     optionalBadge: 'اختیاری',
     backBtn: 'پیچھے',

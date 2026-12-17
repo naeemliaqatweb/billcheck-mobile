@@ -111,7 +111,7 @@ export const RefGuideModal: React.FC<RefGuideModalProps> = ({
                 <View style={modalStyles.imageLiveBadge}>
                   <View style={modalStyles.liveDot} />
                   <Text style={modalStyles.imageLiveText}>
-                    {isUrdu ? 'اصل بل کا پرویو' : 'Official Bill Preview'}
+                    {isUrdu ? 'نمونہ بل گائیڈ' : 'Sample Bill Guide'}
                   </Text>
                 </View>
                 <Text
@@ -236,8 +236,8 @@ export const RefGuideModal: React.FC<RefGuideModalProps> = ({
                   ]}
                 >
                   {isUrdu
-                    ? 'تمام پاکستانی کمپنیاں: لیسکو، میپکو، فیسکو، گیپکو، آئیسکو، پیسکو، حیسکو، سیپکو، کیسکو اور سوئی گیس۔'
-                    : 'Supported for all DISCOs: LESCO, MEPCO, FESCO, GEPCO, IESCO, PESCO, HESCO, SEPCO, QESCO, SNGPL, SSGC.'}
+                    ? 'تمام پاکستانی کمپنیاں: لیسکو، میپکو، فیسکو، گیپکو، آئیسکو، پیسکو، حیسکو، سیپکو، کیسکو، ٹیسکو اور سوئی گیس۔'
+                    : 'Supported for all DISCOs: LESCO, MEPCO, FESCO, GEPCO, IESCO, PESCO, HESCO, SEPCO, QESCO, TESCO, SNGPL, SSGC.'}
                 </Text>
               </View>
             </View>

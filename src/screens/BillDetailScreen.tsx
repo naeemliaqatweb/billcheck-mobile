@@ -20,7 +20,7 @@ import { HistoryTable } from '../components/HistoryTable';
 import { AdBanner } from '../components/AdBanner';
 import { StorageService, areSameMeter } from '../services/storage';
 import { NotificationService } from '../services/notification';
-import { ApiService, sanitizeBillingMonth, generate12MonthHistory } from '../services/api';
+import { ApiService, sanitizeBillingMonth, generate12MonthHistory, isBillMonthStale } from '../services/api';
 import { ALL_PROVIDERS } from '../constants/providers';
 import { getProviderLogo } from '../constants/providerLogos';
 import { AppIcon } from '../components/AppIcon';
@@ -104,7 +104,7 @@ export const BillDetailScreen: React.FC<BillDetailScreenProps> = ({
       !activeBill.consumerName ||
       activeBill.consumerName.toUpperCase().includes('CONSUMER') ||
       activeBill.consumerName.toUpperCase().includes('REGISTERED') ||
-      (activeBill.company === 'LESCO' && activeBill.payableWithinDueDate === 2946);
+      isBillMonthStale(activeBill.billMonth);
 
     if (isUnparsed && activeBill.company && activeBill.referenceNo) {
       ApiService.fetchBill(activeBill.company, activeBill.referenceNo, true)
