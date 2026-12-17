@@ -1981,8 +1981,8 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
   const baseUrl = 'https://bill.lesco.gov.pk:36269/Modules/CustomerBillN';
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 28000);
+    const menuHistController = new AbortController();
+    const menuHistTimer = setTimeout(() => menuHistController.abort(), 12000);
 
     let menuBody = '';
     if (isConsumerId) {
@@ -2002,11 +2002,11 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
         'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36',
       },
       body: menuBody,
-      signal: controller.signal,
+      signal: menuHistController.signal,
     });
 
     if (!menuResp.ok) {
-      clearTimeout(timer);
+      clearTimeout(menuHistTimer);
       return null;
     }
 
@@ -2023,30 +2023,38 @@ async function fetchDirectLescoBill(cleanRef: string): Promise<BillData | null> 
 
     const statusBody = `nBatchNo=${encodeURIComponent(batch)}&nSubDiv=${encodeURIComponent(subdiv)}&nRefNo=${encodeURIComponent(refno)}&strRU=${encodeURIComponent(ru)}`;
 
-    // AccountStatus.aspx returns live active bill (OCT 26 / Due Nov 26, exact amount 1957, consumer name)
-    // History.asp returns 12-month consumption & payment table
-    const [statusResp, histResp] = await Promise.allSettled([
-      fetch(`${baseUrl}/AccountStatus.aspx`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36',
-        },
-        body: statusBody,
-        signal: controller.signal,
-      }),
-      fetch(`${baseUrl}/History.asp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36',
-        },
-        body: statusBody,
-        signal: controller.signal,
-      }),
-    ]);
+    // AccountStatus.aspx returns live active bill, while History.asp returns 12-month table.
+    // Give AccountStatus.aspx an independent 5s timeout so a slow response never stalls History.asp.
+    const statusController = new AbortController();
+    const statusTimer = setTimeout(() => statusController.abort(), 5000);
 
-    clearTimeout(timer);
+    let statusResp: PromiseSettledResult<Response>;
+    let histResp: PromiseSettledResult<Response>;
+    try {
+      [statusResp, histResp] = await Promise.allSettled([
+        fetch(`${baseUrl}/AccountStatus.aspx`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36',
+          },
+          body: statusBody,
+          signal: statusController.signal,
+        }),
+        fetch(`${baseUrl}/History.asp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36',
+          },
+          body: statusBody,
+          signal: menuHistController.signal,
+        }),
+      ]);
+    } finally {
+      clearTimeout(statusTimer);
+      clearTimeout(menuHistTimer);
+    }
 
     const statusHtml = statusResp.status === 'fulfilled' && statusResp.value.ok ? await statusResp.value.text() : '';
     const histHtml = histResp.status === 'fulfilled' && histResp.value.ok ? await histResp.value.text() : '';

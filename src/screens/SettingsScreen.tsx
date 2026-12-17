@@ -106,10 +106,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setPopup({
       visible: true,
       type: 'info',
-      title: isUrdu ? 'انکم ٹیکس سرٹیفکیٹ و ہسٹری' : 'Tax Statements & Certificates',
+      title: isUrdu ? 'ڈاؤن لوڈ ہسٹری اور پی ڈی ایف بلز' : 'Saved Bill PDFs & Archives',
       message: isUrdu
-        ? 'بجلی اور گیس کے بلوں پر کٹنے والا ایڈوانس ودہولڈنگ ٹیکس (Section 235) آپ کے ڈپلیکیٹ بل پر درج ہوتا ہے۔ آپ سالانہ انکم ٹیکس ریٹرن میں کٹوتی کلیم کرنے کے لیے اپنے بل پی ڈی ایف فارمیٹ میں ڈاؤن لوڈ کر کے محفوظ کر سکتے ہیں۔'
-        : 'Electricity & Gas bills contain withholding income tax (Section 235/235A) required for annual FBR tax returns. Download and keep copies of your monthly PDF bills from the bill lookup or saved bills tab to claim your advance tax credits.',
+        ? 'آپ اپنے ماہانہ بجلی اور گیس کے ڈپلیکیٹ بلز پی ڈی ایف فارمیٹ میں ڈاؤن لوڈ کر کے اپنے موبائل پر ذاتی ریکارڈ کے لیے محفوظ رکھ سکتے ہیں۔'
+        : 'You can download and keep copies of your monthly electricity and gas duplicate PDF bills directly on your device from the bill lookup or saved bills tab for personal record-keeping.',
       primaryText: isUrdu ? 'سمجھ گیا' : 'Got it',
       onClose: () => setPopup((p) => ({ ...p, visible: false })),
     });
@@ -857,6 +857,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   {t.viewOfficialSources}
                 </Text>
               </TouchableOpacity>
+
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+                <TouchableOpacity onPress={() => Linking.openURL('https://bill.pitc.com.pk/').catch(() => {})} activeOpacity={0.7}>
+                  <Text style={{ color: '#3B82F6', fontSize: 11, fontWeight: '600' }}>PITC (10 DISCOs): bill.pitc.com.pk ↗</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => Linking.openURL('https://www.sngpl.com.pk/').catch(() => {})} activeOpacity={0.7}>
+                  <Text style={{ color: '#3B82F6', fontSize: 11, fontWeight: '600' }}>SNGPL Gas: sngpl.com.pk ↗</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => Linking.openURL('https://viewbill.ssgc.com.pk/web/').catch(() => {})} activeOpacity={0.7}>
+                  <Text style={{ color: '#3B82F6', fontSize: 11, fontWeight: '600' }}>SSGC Gas: viewbill.ssgc.com.pk ↗</Text>
+                </TouchableOpacity>
+              </View>
 
               <View style={styles.disclaimerFooter}>
                 <Text style={styles.disclaimerFooterLeft}>

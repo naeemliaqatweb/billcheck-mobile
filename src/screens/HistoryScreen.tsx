@@ -245,9 +245,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     setPopup({
       visible: true,
       type: 'info',
-      title: isUrdu ? 'نیپرا ٹیرف سمیلیٹر' : 'NEPRA Tariff Simulator',
+      title: isUrdu ? 'بجلی ٹیرف اندازہ' : 'Electricity Tariff Estimator',
       message: isUrdu
-        ? 'بجلی اور گیس کے نئے نیپرا ٹیرف سلیبس کے مطابق بل کا تخمینہ جانچیں۔ آف پیک ریٹس اور پروٹیکٹڈ کیٹیگری کے فوائد خودکار کیلکولیٹ کیے جاتے ہیں۔'
+        ? 'بجلی اور گیس کے ٹیرف سلیبس کے مطابق بل کا تخمینہ جانچیں۔ آف پیک ریٹس اور پروٹیکٹڈ کیٹیگری کا حساب خودکار کیا جاتا ہے۔'
         : 'Simulate progressive multi-slab tariff costs, FPA, and protected category benefits instantly across all Pakistani DISCOs.',
       primaryText: isUrdu ? 'ٹھیک ہے' : 'Got it',
       onClose: () => setPopup((p) => ({ ...p, visible: false })),

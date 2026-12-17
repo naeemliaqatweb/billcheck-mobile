@@ -140,8 +140,8 @@ export const OfficialBillModal: React.FC<OfficialBillModalProps> = ({
           `⚡ *Units Consumed:* ${bill.unitsConsumed} ${bill.utilityType === 'gas' ? 'HM3' : 'kWh'}\n` +
           `📊 *Status:* ${isPaid ? '✅ PAID (ادا شدہ)' : '⏳ UNPAID (غیر ادا شدہ)'}\n` +
           `━━━━━━━━━━━━━━━━━━━━\n` +
-          `🔗 *Official Duplicate Bill Link:*\n${officialUrl}\n\n` +
-          `_Verified via PakBill Hub App_`;
+          `🔗 *Public Portal Bill Link:*\n${officialUrl}\n\n` +
+          `_Viewed via BillCheck PK (Independent Utility App)_`;
 
         await Share.share({
           title: `${bill.company} Bill - ${formatted}`,
@@ -242,7 +242,7 @@ export const OfficialBillModal: React.FC<OfficialBillModalProps> = ({
               <View style={styles.verifiedRow}>
                 <View style={styles.pulseDot} />
                 <Text style={styles.verifiedText}>
-                  {isUrdu ? 'تصدیق شدہ پی ڈی ایف بل' : 'VERIFIED PDF BILL'}
+                  {isUrdu ? 'ڈپلیکیٹ پی ڈی ایف بل' : 'DUPLICATE PDF BILL'}
                 </Text>
               </View>
               <Text style={styles.headerTitle}>
@@ -423,13 +423,13 @@ export const OfficialBillModal: React.FC<OfficialBillModalProps> = ({
                 <ActivityIndicator size="large" color="#006D35" />
                 <Text style={[styles.loadingText, darkMode ? styles.textDark : styles.textLight, { marginTop: 16, fontSize: 15, fontWeight: '700', textAlign: 'center' }]}>
                   {isUrdu
-                    ? 'سرکاری پورٹل سے تصدیق شدہ پی ڈی ایف بل لوڈ ہو رہا ہے...'
-                    : `Loading verified ${bill.company} PDF bill...`}
+                    ? 'پبلک پورٹل سے ڈپلیکیٹ پی ڈی ایف بل لوڈ ہو رہا ہے...'
+                    : `Loading ${bill.company} duplicate PDF bill...`}
                 </Text>
                 <Text style={{ marginTop: 6, fontSize: 12, color: darkMode ? '#94A3B8' : '#64748B', textAlign: 'center' }}>
                   {isUrdu
-                    ? 'کیپچا خودکار حل کیا جا رہا ہے، برائے مہربانی چند لمحے انتظار فرمائیں'
-                    : 'Auto-solving CAPTCHA & loading official copy directly...'}
+                    ? 'پبلک پورٹل سے ڈپلیکیٹ بل حاصل کیا جا رہا ہے، برائے مہربانی چند لمحے انتظار فرمائیں'
+                    : 'Fetching duplicate bill copy from public portal...'}
                 </Text>
               </View>
             )}
@@ -556,7 +556,7 @@ export const OfficialBillModal: React.FC<OfficialBillModalProps> = ({
 
               {/* Barcode representation */}
               <View style={[styles.barcodeSection, darkMode && { backgroundColor: '#1E293B', borderTopColor: '#334155' }]}>
-                <Text style={[styles.barcodeTitle, darkMode && { color: '#94A3B8' }]}>OFFICIAL BILL BARCODE REFERENCE</Text>
+                <Text style={[styles.barcodeTitle, darkMode && { color: '#94A3B8' }]}>DUPLICATE BILL REFERENCE</Text>
                 <View style={[styles.barcodeBox, darkMode && { backgroundColor: '#0F172A', borderColor: '#334155' }]}>
                   <Text style={[styles.barcodeText, darkMode && { color: '#FFFFFF' }]}>
                     *{(bill.formattedRefNo || bill.referenceNo).replace(/[^0-9]/g, '')}*

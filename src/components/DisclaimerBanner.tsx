@@ -51,6 +51,36 @@ export const DisclaimerBanner: React.FC<DisclaimerBannerProps> = ({ language, da
             {isUrdu ? 'بل معلومات کے ذرائع (PITC) ↗' : 'Sources of Bill Information ↗'}
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.policyLinkRow, isUrdu && styles.rtlRow]}
+          onPress={() => Linking.openURL('https://bill.pitc.com.pk/').catch(() => {})}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.policyLinkText, darkMode ? styles.darkLink : styles.lightLink]}>
+            bill.pitc.com.pk ↗
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.policyLinkRow, isUrdu && styles.rtlRow]}
+          onPress={() => Linking.openURL('https://www.sngpl.com.pk/').catch(() => {})}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.policyLinkText, darkMode ? styles.darkLink : styles.lightLink]}>
+            sngpl.com.pk ↗
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.policyLinkRow, isUrdu && styles.rtlRow]}
+          onPress={() => Linking.openURL('https://viewbill.ssgc.com.pk/web/').catch(() => {})}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.policyLinkText, darkMode ? styles.darkLink : styles.lightLink]}>
+            viewbill.ssgc.com.pk ↗
+          </Text>
+        </TouchableOpacity>
       </View>
     </View>
   );

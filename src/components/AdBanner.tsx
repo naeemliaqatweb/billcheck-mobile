@@ -49,21 +49,21 @@ const PROMO_APPS: Record<PromoAppType, AppPromoConfig> = {
   },
   filervault: {
     name: 'FilerVault',
-    taglineEn: 'FBR Tax, Wealth Ledger & Active Filer',
-    taglineUr: 'ایف بی آر ٹیکس، ویلتھ لیجر اور ایکٹو فائلر',
-    descEn: 'Check FBR active filer status, track withholding tax (WHT) on electricity & gas bills, and secure your wealth records.',
-    descUr: 'ایف بی آر ایکٹو فائلر لسٹ چیک کریں، بجلی اور گیس بلوں پر کٹنے والا ود ہولڈنگ ٹیکس ٹریک کریں اور اثاثے محفوظ رکھیں۔',
+    taglineEn: 'Tax, Wealth Ledger & Expense Tracker',
+    taglineUr: 'ٹیکس، ویلتھ لیجر اور اخراجات ٹریکر',
+    descEn: 'Track personal withholding records on electricity & gas bills and organize your private wealth ledger offline.',
+    descUr: 'بجلی اور گیس بلوں پر کٹنے والا ٹیکس ریکارڈ ٹریک کریں اور اپنے ذاتی اثاثوں کا ریکارڈ محفوظ رکھیں۔',
     playStoreUrl: 'https://play.google.com/store/apps/details?id=com.filervault',
     marketUrl: 'market://details?id=com.filervault',
     logo: require('../assets/images/filervault-logo.png'),
     accentColor: '#0284C7',
     pills: [
-      { icon: '🛡️', labelEn: 'FBR Active Filer', labelUr: 'ایکٹو فائلر لسٹ' },
+      { icon: '🛡️', labelEn: 'Tax Ledger', labelUr: 'ٹیکس لیجر' },
       { icon: '⚡', labelEn: 'Bill Tax Savings', labelUr: 'بلز ٹیکس بچت' },
       { icon: '🔒', labelEn: 'Biometric Vault', labelUr: 'بائیومیٹرک والٹ' },
     ],
-    highlightEn: 'FBR Ready • Private',
-    highlightUr: 'ایف بی آر مصدقہ • پرائیویٹ',
+    highlightEn: '100% Private',
+    highlightUr: 'مکمل پرائیویٹ',
   },
 };
 

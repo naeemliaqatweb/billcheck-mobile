@@ -453,7 +453,7 @@ export const BillDetailScreen: React.FC<BillDetailScreenProps> = ({
               <View style={styles.headerVerifiedRow}>
                 <View style={styles.pulseDot} />
                 <Text style={styles.headerVerifiedText}>
-                  {activeBill.company} • {isGas ? (isUrdu ? 'اوگرا سے تصدیق شدہ' : 'OGRA Verified') : t.discoVerified}
+                  {activeBill.company} • {isGas ? (isUrdu ? 'گیس بل خلاصہ' : 'Gas Bill Summary') : t.discoVerified}
                 </Text>
               </View>
             </View>
@@ -782,7 +782,7 @@ export const BillDetailScreen: React.FC<BillDetailScreenProps> = ({
                 </Text>
               </View>
               <Text style={styles.cardRightBadgeTextNepra}>
-                {isGas ? (isUrdu ? 'اوگرا گیس ٹیرف' : 'OGRA Tariff') : t.nepraTariff}
+                {isGas ? (isUrdu ? 'گیس ٹیرف' : 'Gas Tariff') : t.nepraTariff}
               </Text>
             </View>
 

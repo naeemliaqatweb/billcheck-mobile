@@ -25,18 +25,18 @@ export const RegulatoryNoticeCard: React.FC<RegulatoryNoticeCardProps> = ({
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <Text style={styles.noticeTag}>
-            {isUrdu ? 'ریگولیٹری نوٹس' : 'REGULATORY NOTICE'}
+            {isUrdu ? 'بجلی بچت ٹپ' : 'ENERGY SAVING TIP'}
           </Text>
-          <Text style={styles.noticeDate}>Dec 2024</Text>
+          <Text style={styles.noticeDate}>Tip</Text>
         </View>
 
         <Text style={[styles.noticeBody, darkMode ? styles.darkText : styles.lightText]}>
           <Text style={styles.highlightText}>
-            {isUrdu ? 'نیپرا ٹیرف اپڈیٹ: ' : 'NEPRA Tariff Update: '}
+            {isUrdu ? 'آف پیک بچت ٹپ: ' : 'Off-Peak Tip: '}
           </Text>
           {isUrdu
-            ? '300 سے کم یونٹس کے صارفین کے لیے سرمائی ریلیف پیکیج فعال ہے۔ آف پیک ریٹس خودکار طور پر لاگو ہوں گے۔'
-            : 'Winter relief package active for units below 300. Off-peak rates applied automatically.'}
+            ? 'پیک اوقات کے علاوہ بھاری برقی آلات استعمال کرنے سے ماہانہ بجلی کا بل کم رکھنے میں مدد ملتی ہے۔'
+            : 'Running heavy appliances outside peak evening hours helps keep your monthly electricity bill lower.'}
         </Text>
       </View>
     </View>
