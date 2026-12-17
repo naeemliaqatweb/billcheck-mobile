@@ -26,7 +26,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#059669',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/lescobill',
-    officialSite: 'https://www.lesco.gov.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'MEPCO',
@@ -39,7 +39,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#2563EB',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/mepcobill',
-    officialSite: 'https://mepco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'IESCO',
@@ -52,7 +52,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#7C3AED',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/iescobill',
-    officialSite: 'https://iesco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'FESCO',
@@ -65,7 +65,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#D97706',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/fescobill',
-    officialSite: 'https://fesco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'GEPCO',
@@ -78,7 +78,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#0D9488',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/gepcobill',
-    officialSite: 'https://gepco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'PESCO',
@@ -91,7 +91,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#DC2626',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/pescobill',
-    officialSite: 'https://pesco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'HESCO',
@@ -104,7 +104,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#4F46E5',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/hescobill',
-    officialSite: 'https://hesco.gov.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'SEPCO',
@@ -117,7 +117,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#EA580C',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/sepcobill',
-    officialSite: 'https://sepco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'QESCO',
@@ -130,7 +130,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#0284C7',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/qescobill',
-    officialSite: 'https://qesco.com.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
   {
     code: 'TESCO',
@@ -143,7 +143,7 @@ export const ELECTRICITY_PROVIDERS: ProviderInfo[] = [
     badgeColor: '#475569',
     iconName: 'flash',
     portalUrl: 'https://bill.pitc.com.pk/tescobill',
-    officialSite: 'https://tesco.gov.pk/',
+    officialSite: 'https://bill.pitc.com.pk/',
   },
 ];
 
@@ -171,8 +171,8 @@ export const GAS_PROVIDERS: ProviderInfo[] = [
     refPlaceholder: '1234567890',
     badgeColor: '#E11D48',
     iconName: 'flame',
-    portalUrl: 'https://viewbill.ssgc.com.pk/',
-    officialSite: 'https://viewbill.ssgc.com.pk/',
+    portalUrl: 'https://viewbill.ssgc.com.pk/web/',
+    officialSite: 'https://www.ssgc.com.pk/web/',
   },
 ];
 

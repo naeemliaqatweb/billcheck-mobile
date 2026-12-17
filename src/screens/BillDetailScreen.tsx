@@ -171,7 +171,7 @@ export const BillDetailScreen: React.FC<BillDetailScreenProps> = ({
       : `${activeBill.company} Electric Supply Company`);
   const providerLogo = getProviderLogo(activeBill.company);
   const portalUrl = provider?.portalUrl || activeBill.sourceUrl || 'https://bill.pitc.com.pk/';
-  const officialSite = provider?.officialSite || (isGas ? (activeBill.company === 'SSGC' ? 'https://www.ssgc.com.pk/' : 'https://www.sngpl.com.pk/') : 'https://www.lesco.gov.pk/');
+  const officialSite = provider?.officialSite || (isGas ? (activeBill.company === 'SSGC' ? 'https://www.ssgc.com.pk/web/' : 'https://www.sngpl.com.pk/') : 'https://bill.pitc.com.pk/');
 
   // Calculated or dynamic values
   const peakUnits = isGas ? 0 : (Math.round((activeBill.unitsConsumed || 0) * 0.245) || 84);
